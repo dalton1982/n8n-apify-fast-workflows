@@ -1,0 +1,130 @@
+{
+  "name": "B2B Lead Enrichment + Bulk Email Verification (Apify)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "apifyToken",
+              "value": "YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-config",
+      "name": "Set Apify Token & Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/engnio~b2b-contact-tech-enricher/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.apifyToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"urls\": [\"apify.com\", \"stripe.com\", \"shopify.com\"],\n  \"maxPagesPerDomain\": 3,\n  \"checkDnsAndEmailProvider\": true,\n  \"maxConcurrency\": 10\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "enrich-domains",
+      "name": "1. Enrich Domains (Contacts + Tech + MX)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const emails = [];\nfor (const item of $input.all()) {\n  const list = item.json.emails || [];\n  for (const e of list) emails.push(e);\n}\nreturn [{ json: { emails: [...new Set(emails)] } }];"
+      },
+      "id": "collect-emails",
+      "name": "Collect Discovered Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/engnio~bulk-email-verifier-pro/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Set Apify Token & Domains').item.json.apifyToken }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ emails: $json.emails, deduplicate: true, checkSmtp: false }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "verify-emails",
+      "name": "2. Verify Emails (MX + SPF + Disposable)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.deliverabilityScore }}",
+              "operation": "largerEqual",
+              "value2": 75
+            }
+          ]
+        }
+      },
+      "id": "filter-valid",
+      "name": "Keep High-Deliverability Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1400, 300]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [[{ "node": "Set Apify Token & Domains", "type": "main", "index": 0 }]]
+    },
+    "Set Apify Token & Domains": {
+      "main": [[{ "node": "1. Enrich Domains (Contacts + Tech + MX)", "type": "main", "index": 0 }]]
+    },
+    "1. Enrich Domains (Contacts + Tech + MX)": {
+      "main": [[{ "node": "Collect Discovered Emails", "type": "main", "index": 0 }]]
+    },
+    "Collect Discovered Emails": {
+      "main": [[{ "node": "2. Verify Emails (MX + SPF + Disposable)", "type": "main", "index": 0 }]]
+    },
+    "2. Verify Emails (MX + SPF + Disposable)": {
+      "main": [[{ "node": "Keep High-Deliverability Leads", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

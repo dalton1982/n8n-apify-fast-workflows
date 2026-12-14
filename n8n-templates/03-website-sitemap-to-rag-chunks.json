@@ -1,0 +1,57 @@
+{
+  "name": "Website Sitemap to Clean LLM Markdown & RAG Chunks (Apify)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/engnio~website-to-llm-markdown/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"startUrls\": [\"https://docs.apify.com/academy/web-scraping-for-beginners\"],\n  \"crawlSitemap\": false,\n  \"maxPages\": 25,\n  \"includeChunks\": true,\n  \"chunkSizeChars\": 1500\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "convert-md",
+      "name": "Convert Pages to Markdown + RAG Chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const chunks = item.json.chunks || [];\n  for (const ch of chunks) {\n    out.push({\n      json: {\n        url: item.json.finalUrl,\n        title: item.json.title,\n        chunkIndex: ch.index,\n        text: ch.text\n      }\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "flatten-chunks",
+      "name": "Flatten Chunks for Vector DB",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Convert Pages to Markdown + RAG Chunks", "type": "main", "index": 0 }]]
+    },
+    "Convert Pages to Markdown + RAG Chunks": {
+      "main": [[{ "node": "Flatten Chunks for Vector DB", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
