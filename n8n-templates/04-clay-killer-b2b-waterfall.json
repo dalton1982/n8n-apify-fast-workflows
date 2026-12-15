@@ -1,0 +1,89 @@
+{
+  "name": "Clay-Alternative B2B Lead Enrichment Waterfall ($0.01/company, No Browser)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Clay-Alternative B2B Enrichment Waterfall\n\nReplaces expensive monthly enrichment subscriptions with a single **256 MB** Apify Actor (`engnio/clay-killer-b2b-waterfall`, `$0.01/company`).\n\n### Setup (30 seconds)\n1. Get your free Apify API token (`$5/mo` free credits) at `https://console.apify.com/settings/integrations`.\n2. Replace `YOUR_APIFY_API_TOKEN` in the **Run B2B Waterfall** node.\n3. Edit the `domains` array and click **Test workflow**.\n4. Connect the final node to HubSpot, Pipedrive, Notion, or Google Sheets.",
+        "height": 260,
+        "width": 420
+      },
+      "id": "sticky-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 20]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/engnio~clay-killer-b2b-waterfall/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domains\": [\"apify.com\", \"stripe.com\"],\n  \"maxConcurrency\": 2\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "run-waterfall",
+      "name": "Run B2B Waterfall (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .filter(item => Number(item.json.leadQualityScore ?? item.json.score ?? 0) >= 50)\n  .map(item => ({\n    json: {\n      domain: item.json.domain,\n      score: item.json.leadQualityScore ?? item.json.score ?? null,\n      bestEmail: (item.json.verifiedEmails && item.json.verifiedEmails[0]) || (item.json.emails && item.json.emails[0]) || null,\n      emailProvider: item.json.emailProvider || null,\n      techStack: item.json.techStack || [],\n      adPixels: item.json.adPixels || [],\n      summary: item.json\n    }\n  }));"
+      },
+      "id": "format-crm-leads",
+      "name": "Filter & Format CRM-Ready Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 340]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Run B2B Waterfall (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run B2B Waterfall (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Filter & Format CRM-Ready Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

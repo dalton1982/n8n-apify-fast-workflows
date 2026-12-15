@@ -1,0 +1,89 @@
+{
+  "name": "30-Second Pre-Call Sales Battlecard Generator (Apify + CRM/Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 30-Second Pre-Call Sales Battlecard\n\nAutomatically builds a pre-meeting sales brief (recent news, tech stack, ad pixels, email security, and 3 conversation icebreakers) using `engnio/pre-call-sales-battlecard` (`$0.02/battlecard`, 256 MB RAM).\n\n### Setup (30 seconds)\n1. Replace `YOUR_APIFY_API_TOKEN` in **Generate Sales Battlecard**.\n2. Trigger manually or connect Google Calendar / Calendly / HubSpot.\n3. Send the formatted `slackMessage` or `markdownBrief` to Slack, Email, or your CRM note.",
+        "height": 260,
+        "width": 440
+      },
+      "id": "sticky-battlecard",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 20]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Trigger Before Sales Call",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/engnio~pre-call-sales-battlecard/run-sync-get-dataset-items?memory=256",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_API_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domains\": [\"stripe.com\", \"apify.com\"]\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "generate-battlecard",
+      "name": "Generate Sales Battlecard (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const d = item.json;\n  const hooks = Array.isArray(d.salesHooks || d.icebreakers) ? (d.salesHooks || d.icebreakers).join('\\n- ') : 'N/A';\n  return {\n    json: {\n      domain: d.domain,\n      companyName: d.companyName || d.title || d.domain,\n      markdownBrief: d.battlecardMarkdown || d.markdown || '',\n      slackMessage: `*Pre-Call Battlecard: ${d.domain}*\\n*Sales Hooks:*\\n- ${hooks}`\n    }\n  };\n});"
+      },
+      "id": "format-brief",
+      "name": "Format Brief for Slack / CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 340]
+    }
+  ],
+  "connections": {
+    "Trigger Before Sales Call": {
+      "main": [
+        [
+          {
+            "node": "Generate Sales Battlecard (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Sales Battlecard (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Format Brief for Slack / CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -13,6 +13,8 @@ Ready-to-import **n8n workflow templates** and **256 MB no-browser data APIs** b
 | **1. B2B Lead Enrichment + Email Verifier** | Takes company domains → extracts emails, WhatsApp, socials, 65+ ad pixels/tech stack & MX provider → verifies every email (MX/SPF/DMARC/disposable/typos) → filters high-deliverability leads | [`01-b2b-lead-enrichment-email-verifier.json`](./n8n-templates/01-b2b-lead-enrichment-email-verifier.json) |
 | **2. Daily iOS + Android Bug & Complaint Monitor** | Pulls 1–2 star reviews from **both Apple App Store and Google Play** in one unified schema, auto-tagged with `bug_crash`, `pricing_billing`, `login_auth`, `performance`, etc. | [`02-ios-android-reviews-bug-monitor.json`](./n8n-templates/02-ios-android-reviews-bug-monitor.json) |
 | **3. Website / Sitemap to RAG Chunks** | Converts websites or `sitemap.xml` into clean LLM Markdown + overlapping vector-DB chunks + `llms.txt` index | [`03-website-sitemap-to-rag-chunks.json`](./n8n-templates/03-website-sitemap-to-rag-chunks.json) |
+| **4. Clay-Alternative B2B Enrichment Waterfall** | All-in-one waterfall (`$0.01/company`): website contacts, 65+ pixels/tech, MX/SPF/DMARC, RDAP & SEO score → filters CRM-ready leads | [`04-clay-killer-b2b-waterfall.json`](./n8n-templates/04-clay-killer-b2b-waterfall.json) |
+| **5. 30-Second Pre-Call Sales Battlecard** | Generates an instant pre-meeting sales brief (news, tech stack, signals & 3 icebreakers) formatted for Slack or CRM | [`05-pre-call-sales-battlecard.json`](./n8n-templates/05-pre-call-sales-battlecard.json) |
 
 ---
 
