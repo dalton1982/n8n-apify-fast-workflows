@@ -2,6 +2,18 @@
   "name": "Website Sitemap to Clean LLM Markdown & RAG Chunks (Apify)",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Website / Sitemap to Clean LLM Markdown & RAG Chunks\n\nConverts documentation, blogs, or `sitemap.xml` into clean Markdown + overlapping vector-DB chunks using `engnio/website-to-llm-markdown` (`$0.001/page`, 256 MB RAM, no headless browser).\n\n### Quick Setup\n1. Replace `YOUR_APIFY_API_TOKEN` in **Convert Pages to Markdown + RAG Chunks**.\n2. Set `startUrls` (or enable `crawlSitemap: true`) and click **Execute Workflow**.\n3. Connect **Flatten Chunks for Vector DB** to Pinecone, Qdrant, Supabase, or OpenAI Embeddings.",
+        "height": 230,
+        "width": 440
+      },
+      "id": "sticky-setup-03",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 20]
+    },
+    {
       "parameters": {},
       "id": "trigger-manual",
       "name": "Manual Trigger",

@@ -2,6 +2,18 @@
   "name": "B2B Lead Enrichment + Bulk Email Verification (Apify)",
   "nodes": [
     {
+      "parameters": {
+        "content": "## B2B Lead Enrichment + Bulk Email Verification (No Browser)\n\nExtracts emails, WhatsApp, socials, 65+ tech/ad pixels, and MX/SPF/DMARC using `engnio/b2b-contact-tech-enricher`, then verifies every discovered email with `engnio/bulk-email-verifier-pro` on **256 MB RAM**.\n\n### Quick Setup\n1. Get a free Apify API token (`$5/mo` free credits) at `https://console.apify.com/settings/integrations`.\n2. Replace `YOUR_APIFY_API_TOKEN` in **Set Apify Token & Domains**.\n3. Edit the `urls` list in node **1. Enrich Domains** and click **Execute Workflow**.",
+        "height": 240,
+        "width": 440
+      },
+      "id": "sticky-setup-01",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 20]
+    },
+    {
       "parameters": {},
       "id": "trigger-manual",
       "name": "When clicking Execute Workflow",

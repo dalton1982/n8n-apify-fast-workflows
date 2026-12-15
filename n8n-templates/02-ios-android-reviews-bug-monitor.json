@@ -3,6 +3,18 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## Daily iOS + Android Negative App Reviews & Bug Monitor\n\nPulls 1–2 star reviews from **both Apple App Store and Google Play** in one unified schema using `engnio/appstore-googleplay-reviews` (`$0.0005/review`, 256 MB RAM), then filters `bug_crash` and `pricing_billing` complaints.\n\n### Quick Setup\n1. Replace `YOUR_APIFY_API_TOKEN` in **Fetch 1-2 Star Reviews**.\n2. Set your `iosApps` (App Store numeric IDs) and `androidApps` (package IDs).\n3. Connect the final node to Slack, Email, Jira, or Linear.",
+        "height": 230,
+        "width": 440
+      },
+      "id": "sticky-setup-02",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 20]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [{ "field": "hours", "hoursInterval": 24 }]
         }
