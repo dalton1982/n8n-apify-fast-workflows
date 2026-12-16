@@ -1,69 +1,95 @@
 {
-  "name": "Website Sitemap to Clean LLM Markdown & RAG Chunks (Apify)",
-  "nodes": [
-    {
-      "parameters": {
-        "content": "## Website / Sitemap to Clean LLM Markdown & RAG Chunks\n\nConverts documentation, blogs, or `sitemap.xml` into clean Markdown + overlapping vector-DB chunks using `engnio/website-to-llm-markdown` (`$0.001/page`, 256 MB RAM, no headless browser).\n\n### Quick Setup\n1. Replace `YOUR_APIFY_API_TOKEN` in **Convert Pages to Markdown + RAG Chunks**.\n2. Set `startUrls` (or enable `crawlSitemap: true`) and click **Execute Workflow**.\n3. Connect **Flatten Chunks for Vector DB** to Pinecone, Qdrant, Supabase, or OpenAI Embeddings.",
-        "height": 230,
-        "width": 440
-      },
-      "id": "sticky-setup-03",
-      "name": "Setup Instructions",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [200, 20]
-    },
-    {
-      "parameters": {},
-      "id": "trigger-manual",
-      "name": "Manual Trigger",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [220, 300]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/engnio~website-to-llm-markdown/run-sync-get-dataset-items?memory=256",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            }
-          ]
+    "name": "Website Sitemap to Clean LLM Markdown & RAG Chunks (Apify)",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "trigger-manual",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"startUrls\": [\"https://docs.apify.com/academy/web-scraping-for-beginners\"],\n  \"crawlSitemap\": false,\n  \"maxPages\": 25,\n  \"includeChunks\": true,\n  \"chunkSizeChars\": 1500\n}",
-        "options": { "timeout": 120000 }
-      },
-      "id": "convert-md",
-      "name": "Convert Pages to Markdown + RAG Chunks",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [480, 300]
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.apify.com/v2/acts/engnio~website-to-llm-markdown/run-sync-get-dataset-items?memory=256&maxTotalChargeUsd=0.10",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"startUrls\": [\n    \"https://example.org/\"\n  ],\n  \"maxPages\": 3,\n  \"includeChunks\": true,\n  \"chunkSizeChars\": 1500\n}",
+                "options": {
+                    "timeout": 300000
+                },
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth"
+            },
+            "id": "convert-md",
+            "name": "Convert Pages to Markdown + RAG Chunks",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                480,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  if (item.json.status !== 'ok') continue;\n  const chunks = item.json.chunks || [];\n  for (const ch of chunks) {\n    if (!ch.text?.trim()) continue;\n    out.push({\n      json: {\n        url: item.json.finalUrl,\n        title: item.json.title,\n        chunkIndex: ch.index,\n        text: ch.text\n      }\n    });\n  }\n}\nreturn out;"
+            },
+            "id": "flatten-chunks",
+            "name": "Flatten Chunks for Vector DB",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                740,
+                360
+            ]
+        },
+        {
+            "id": "start-here",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### How it works\nExtract Markdown from a static web page and return one item per nonempty chunk. Supply a sitemap XML address for multiple pages. The generated LLMS_TXT stays in the run storage.\n\n### Setup\nCreate a Header Auth credential in n8n. Set its name field to Authorization and its value to Bearer followed by a space and your Apify token. Select it on every HTTP Request node. Replace sample inputs with data you are allowed to process. Each request can start a separate paid run with a USD 0.10 limit. Inspect the Actor pricing before running. Test on a small sample and review the output before connecting another service or enabling a schedule.\n\n### Customization\nAdjust the example request body and review the final filter before use.",
+                "width": 535,
+                "height": 635,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Manual Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Convert Pages to Markdown + RAG Chunks",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Convert Pages to Markdown + RAG Chunks": {
+            "main": [
+                [
+                    {
+                        "node": "Flatten Chunks for Vector DB",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
     },
-    {
-      "parameters": {
-        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const chunks = item.json.chunks || [];\n  for (const ch of chunks) {\n    out.push({\n      json: {\n        url: item.json.finalUrl,\n        title: item.json.title,\n        chunkIndex: ch.index,\n        text: ch.text\n      }\n    });\n  }\n}\nreturn out;"
-      },
-      "id": "flatten-chunks",
-      "name": "Flatten Chunks for Vector DB",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [740, 300]
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
     }
-  ],
-  "connections": {
-    "Manual Trigger": {
-      "main": [[{ "node": "Convert Pages to Markdown + RAG Chunks", "type": "main", "index": 0 }]]
-    },
-    "Convert Pages to Markdown + RAG Chunks": {
-      "main": [[{ "node": "Flatten Chunks for Vector DB", "type": "main", "index": 0 }]]
-    }
-  },
-  "active": false,
-  "settings": { "executionOrder": "v1" }
 }

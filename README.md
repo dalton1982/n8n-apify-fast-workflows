@@ -1,57 +1,48 @@
-# Fast, No-Browser n8n Workflows & AI Agent Tools (Apify + MCP)
+# Catch duplicate review alerts in n8n
 
-Ready-to-import **n8n workflow templates** and **256 MB no-browser data APIs** built for B2B lead enrichment, bulk email verification, unified iOS + Android app review intelligence, domain/RDAP/SSL audits, and RAG Markdown pipelines.
+[Guia em português](./GUIA-PT.md) · [Step-by-step tutorial](./tutorials/review-alerts.md) · [All offline examples](./offline/)
 
-> **Why no-browser?** Most web scrapers spin up a heavy 4 GB headless Chrome instance for simple extraction tasks. Every Actor in this toolkit runs in **pure HTTP/DNS/API mode on 256 MB RAM** — ~10x faster, ultra-low cost, and transparent **Pay-Per-Event** pricing.
+**Try it without an API key.** Download [the review demo](./offline/02-app-review-triage.json), import the JSON in n8n, execute once and open the final node. Five fictional reviews become two rows. The repeated review is removed, the matching ID from a different app survives, and unrelated or high-rated reviews are skipped. No HTTP calls, account or paid Actor runs are needed for the example in your own n8n instance.
 
----
+## Four workflows for five public Actors
 
-## Included n8n Templates (1-Click Import)
+Use these templates to check public contact data, triage app reviews or prepare static documentation for a retrieval pipeline. Maintained by Engnio, the publisher of the paid Actors below. The templates are MIT licensed. Executing a workflow can start paid Apify runs. No template sends messages.
 
-| Template | What It Automates | File |
-| :--- | :--- | :--- |
-| **1. B2B Lead Enrichment + Email Verifier** | Takes company domains → extracts emails, WhatsApp, socials, 65+ ad pixels/tech stack & MX provider → verifies every email (MX/SPF/DMARC/disposable/typos) → filters high-deliverability leads | [`01-b2b-lead-enrichment-email-verifier.json`](./n8n-templates/01-b2b-lead-enrichment-email-verifier.json) |
-| **2. Daily iOS + Android Bug & Complaint Monitor** | Pulls 1–2 star reviews from **both Apple App Store and Google Play** in one unified schema, auto-tagged with `bug_crash`, `pricing_billing`, `login_auth`, `performance`, etc. | [`02-ios-android-reviews-bug-monitor.json`](./n8n-templates/02-ios-android-reviews-bug-monitor.json) |
-| **3. Website / Sitemap to RAG Chunks** | Converts websites or `sitemap.xml` into clean LLM Markdown + overlapping vector-DB chunks + `llms.txt` index | [`03-website-sitemap-to-rag-chunks.json`](./n8n-templates/03-website-sitemap-to-rag-chunks.json) |
-| **4. Clay-Alternative B2B Enrichment Waterfall** | All-in-one waterfall (`$0.01/company`): website contacts, 65+ pixels/tech, MX/SPF/DMARC, RDAP & SEO score → filters CRM-ready leads | [`04-clay-killer-b2b-waterfall.json`](./n8n-templates/04-clay-killer-b2b-waterfall.json) |
-| **5. 30-Second Pre-Call Sales Battlecard** | Generates an instant pre-meeting sales brief (news, tech stack, signals & 3 icebreakers) formatted for Slack or CRM | [`05-pre-call-sales-battlecard.json`](./n8n-templates/05-pre-call-sales-battlecard.json) |
+### Live examples and costs
 
----
+| Template | What reaches the final node | Base price per 1,000 events |
+| --- | --- | --- |
+| [01 · Contact screening](./n8n-templates/01-b2b-lead-enrichment-email-verifier.json) | Deduplicated company-domain emails scored valid and at least 75. The example checks at most 100 addresses from the company domain. DNS cannot guarantee delivery. | [USD 2.50 per 1,000 domains](https://apify.com/engnio/b2b-contact-tech-enricher) plus [USD 1 per 1,000 checks](https://apify.com/engnio/bulk-email-verifier-pro) |
+| [02 · iOS and Android complaints](./n8n-templates/02-ios-android-reviews-bug-monitor.json) | One- and two-star reviews tagged for bugs or billing. Repeated alerts are filtered after retrieval. | [USD 0.50 per 1,000 reviews](https://apify.com/engnio/appstore-googleplay-reviews) |
+| [03 · Website to RAG chunks](./n8n-templates/03-website-sitemap-to-rag-chunks.json) | URL, title, index and nonempty Markdown text. The example reads one URL. Use a sitemap XML URL to expand it. | [USD 1 per 1,000 pages](https://apify.com/engnio/website-to-llm-markdown) |
 
-## Live Public Actors on Apify Store
+For [07 · registration and TLS checks](./n8n-templates/07-domain-tls-expiry-monitor.json), the [domain Actor](https://apify.com/engnio/domain-whois-dns-ssl-intel) is also public. Its base price is USD 1.50 per 1,000 checks.
 
-| Actor | Use Case | Pricing (Pay-Per-Event) | Link |
-| :--- | :--- | :--- | :--- |
-| **Website Contact, Email, Social & Tech Stack Enricher** | B2B contacts, WhatsApp, 65+ tech & ad pixels, MX/SPF/DMARC | `$0.0025` / domain | [Open on Apify](https://apify.com/engnio/b2b-contact-tech-enricher) |
-| **Fast Bulk Email Verifier & Validator** | Syntax, typos (`gmial.com`), 120+ disposable domains, MX/SPF/DMARC, optional SMTP | `$0.001` / email | [Open on Apify](https://apify.com/engnio/bulk-email-verifier-pro) |
-| **App Store & Google Play Reviews Intelligence** | Unified iOS + Android reviews with automatic sentiment & topic tags | `$0.0005` / review | [Open on Apify](https://apify.com/engnio/appstore-googleplay-reviews) |
-| **Bulk Domain Availability, RDAP WHOIS, SSL & DNS** | Official IANA RDAP (1,200+ TLDs), expiry dates, live SSL audit, SPF/DMARC | `$0.0015` / domain | [Open on Apify](https://apify.com/engnio/domain-whois-dns-ssl-intel) |
-| **Website & Sitemap to Clean LLM Markdown + RAG** | Clean Markdown, token counts, RAG chunks & `llms.txt` | `$0.001` / page | [Open on Apify](https://apify.com/engnio/website-to-llm-markdown) |
+## Connect live data
 
----
+1. Import the JSON file into n8n. Leave the workflow inactive while testing.
+2. Create an HTTP Header Auth credential. Use Authorization as the header name and Bearer followed by a space and your token as the value. Select this credential on every HTTP Request node. Keep secrets out of exports.
+3. Replace the sample inputs with a small authorized sample. Check the latest Store price. Each HTTP request sets maxTotalChargeUsd to USD 0.10. Template 01 makes up to two requests. A schedule can repeat those costs.
+4. Inspect the last node. A filter may legitimately emit zero items. Connect a destination only after reviewing the data. The review workflow uses the most recent 5,000 matching keys in [workflow static data](https://docs.n8n.io/code/cookbook/builtin/get-workflow-static-data/). Persistence requires successful, active triggered runs. Manual tests do not retain this history.
+5. Before sharing a workflow, export a fresh copy without credentials or execution data. Check the reimport in a separate workspace.
 
-## Quick Start in n8n
+## Try the filters with fictional data
 
-1. Download any `.json` file from [`/n8n-templates`](./n8n-templates).
-2. In n8n, open **Workflows → Import from File**.
-3. Replace `YOUR_APIFY_API_TOKEN` with your free Apify API token (free tier includes `$5/mo` in credits).
-4. Click **Execute Workflow**.
+| Example | Inspect the final node |
+| --- | --- |
+| [01 · Company contacts](./offline/01-company-email-screening.json) | One normalized company address with a simulated score. The generic and failed-page lists are excluded. |
+| [02 · Review triage](./offline/02-app-review-triage.json) | Two separate apps, one row per matching review per app. |
+| [03 · Markdown chunks](./offline/03-prepare-text-for-retrieval.json) | Three chunks from two pages. Whitespace and a failed page are ignored. |
+| [04 · Contact ranking](./offline/04-rank-contact-candidates.json) | One same-domain candidate passes a simulated MX check. |
+| [05 · Meeting notes](./offline/05-format-a-meeting-brief.json) | One brief. No Slack message is sent. |
+| [07 · Domain deadlines](./offline/07-tls-and-registration-deadlines.json) | Compare certificate and registration dates on four fictional domains. An unknown date requires review. |
 
-## Quick Start via cURL
+The older 04 and 05 links now open offline examples because the original services require private access. The numbering is retained for existing users. Always check permission to process the source data. A live HTTP node can retain raw records in n8n execution history even when the final node only returns selected fields.
 
-```bash
-curl -X POST "https://api.apify.com/v2/acts/engnio~b2b-contact-tech-enricher/run-sync-get-dataset-items?memory=256" \
-  -H "Authorization: Bearer YOUR_APIFY_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"urls": ["apify.com", "stripe.com"], "maxPagesPerDomain": 2}'
-```
+The six offline examples ran in an isolated n8n 3.6.5 instance with networking disabled. Their final nodes returned 1, 2, 3, 1, 1 and 4 items respectively. The live workflows were import-tested separately. The offline examples simulate data and do not measure the performance of a live API.
 
-## Use with AI Agents (MCP)
+## Reproduce a result or report an issue
 
-All 5 Actors work directly with **Claude Desktop, Cursor, and MCP-compatible agents** via the official Apify MCP server (`https://mcp.apify.com`) — just add any `engnio/*` Actor ID to your MCP tools list.
+Run `node --test tests/examples.test.mjs` with Node.js 22 or later. No npm install is needed. If a filter behaves unexpectedly, [open an issue](https://github.com/dalton1982/n8n-apify-fast-workflows/issues/new) with the workflow number, n8n version, a fictional input and expected result. Leave out credentials, private URLs and real customer records.
 
----
-
-## License
-
-MIT — free to copy, modify, and use these n8n workflows in personal or commercial projects.
+[MIT license](./LICENSE)

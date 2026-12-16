@@ -1,0 +1,95 @@
+{
+    "name": "Check TLS certificates and domain registration deadlines (Apify)",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "c9e93f30-b0aa-413b-baac-8b8ebe105706",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.apify.com/v2/acts/engnio~domain-whois-dns-ssl-intel/run-sync-get-dataset-items?memory=256&maxTotalChargeUsd=0.10",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"domains\": [\n    \"apify.com\"\n  ],\n  \"checkSsl\": true,\n  \"maxConcurrency\": 1\n}",
+                "options": {
+                    "timeout": 300000
+                },
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth"
+            },
+            "id": "91ccff57-3683-4e99-8bce-cca914dbf680",
+            "name": "Read DNS, TLS and registration data",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                480,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "function level(days) {\n  if (!Number.isFinite(days)) return 'unknown';\n  if (days < 0) return 'past_due';\n  if (days <= 7) return 'within_7_days';\n  if (days <= 14) return 'within_14_days';\n  if (days <= 30) return 'within_30_days';\n  return 'later';\n}\nreturn $input.all().map(({json:x}) => {\n  const tls = level(x.sslDaysRemaining);\n  const registration = level(x.daysUntilExpiry);\n  const needsReview = tls !== 'later' || registration !== 'later' || x.sslValid !== true;\n  return {json:{domain:x.domain ?? null, tls, registration, needsReview,\n    certificateValid:x.sslValid ?? null, certificateEnds:x.sslValidTo ?? null,\n    registrationEnds:x.expiresAt ?? null, checkedAt:x.checkedAt ?? null}};\n});"
+            },
+            "id": "6224acfd-a3d9-4213-a637-b19a06263edb",
+            "name": "Compare deadlines separately",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                740,
+                360
+            ]
+        },
+        {
+            "id": "89216470-98ab-401a-b3a9-1fe7fe0746e8",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Two independent renewal dates\nUse a domain you manage. Choose HTTP Header Auth on the request node and set Authorization to Bearer followed by a space and your Apify token in the credential. The example requests a USD 0.10 paid event limit. Check the Store price before running.\n\nReview rows with needsReview. A failed lookup is inconclusive. Check the certificate with your provider and registration with your registrar. This workflow does not send alerts or renew anything.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Manual Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Read DNS, TLS and registration data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Read DNS, TLS and registration data": {
+            "main": [
+                [
+                    {
+                        "node": "Compare deadlines separately",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

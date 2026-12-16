@@ -1,0 +1,86 @@
+{
+    "name": "Offline 05 | Format a meeting brief",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "ce41d9bd-8690-400e-a493-0eede4133362",
+            "name": "Trigger Before Sales Call",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                200,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"domain\": \"example.test\",\n    \"companyName\": \"Demo\",\n    \"httpStatus\": 200,\n    \"battlecardMarkdown\": \"# Demo\",\n    \"salesHooks\": [\n      \"Check the pricing page.\"\n    ]\n  }\n].map(json => ({json}));"
+            },
+            "id": "8be4274f-bdc8-41aa-8a81-698e74951a94",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                440,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return $input.all().filter(({json: d}) => d.domain && d.httpStatus >= 200 && d.httpStatus < 300 && d.battlecardMarkdown?.trim()).map(item => {\n  const d = item.json;\n  const hooks = Array.isArray(d.salesHooks || d.icebreakers) ? (d.salesHooks || d.icebreakers).join('\\n- ') : 'N/A';\n  return {\n    json: {\n      domain: d.domain,\n      companyName: d.companyName || d.title || d.domain,\n      markdownBrief: d.battlecardMarkdown || d.markdown || '',\n      slackMessage: `*Pre-Call Battlecard: ${d.domain}*\\n*Sales Hooks:*\\n- ${hooks}`\n    }\n  };\n});"
+            },
+            "id": "5d99913d-a890-42d6-8fed-1ceccfd3a760",
+            "name": "Format Brief for Slack / CRM",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                700,
+                360
+            ]
+        },
+        {
+            "id": "aa7bdc36-f81c-4b5d-af85-ce2047683756",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nOne formatted brief. No Slack or CRM connection.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Trigger Before Sales Call": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Format Brief for Slack / CRM",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

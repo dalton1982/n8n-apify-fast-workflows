@@ -1,89 +1,86 @@
 {
-  "name": "Clay-Alternative B2B Lead Enrichment Waterfall ($0.01/company, No Browser)",
-  "nodes": [
-    {
-      "parameters": {
-        "content": "## Clay-Alternative B2B Enrichment Waterfall\n\nReplaces expensive monthly enrichment subscriptions with a single **256 MB** Apify Actor (`engnio/clay-killer-b2b-waterfall`, `$0.01/company`).\n\n### Setup (30 seconds)\n1. Get your free Apify API token (`$5/mo` free credits) at `https://console.apify.com/settings/integrations`.\n2. Replace `YOUR_APIFY_API_TOKEN` in the **Run B2B Waterfall** node.\n3. Edit the `domains` array and click **Test workflow**.\n4. Connect the final node to HubSpot, Pipedrive, Notion, or Google Sheets.",
-        "height": 260,
-        "width": 420
-      },
-      "id": "sticky-setup",
-      "name": "Setup Instructions",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [180, 20]
-    },
-    {
-      "parameters": {},
-      "id": "manual-trigger",
-      "name": "When clicking 'Test workflow'",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [200, 340]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/engnio~clay-killer-b2b-waterfall/run-sync-get-dataset-items?memory=256",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            }
-          ]
+    "name": "Offline 04 | Rank contact candidates",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "60a6dce7-1cd9-41f6-9d35-593d82ecabd4",
+            "name": "When clicking 'Test workflow'",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                200,
+                360
+            ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"domains\": [\"apify.com\", \"stripe.com\"],\n  \"maxConcurrency\": 2\n}",
-        "options": {
-          "timeout": 120000
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"domain\": \"example.test\",\n    \"emailProvider\": \"Demo\",\n    \"verifiedEmails\": [\n      {\n        \"email\": \"team@example.test\",\n        \"sameDomain\": true,\n        \"hasMx\": true,\n        \"isDisposable\": false,\n        \"score\": 85\n      }\n    ],\n    \"outreachReady\": true,\n    \"status\": \"ok\"\n  }\n].map(json => ({json}));"
+            },
+            "id": "16c6940f-355a-4643-a9f6-ba70f299b29b",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                440,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const out = [];\nfor (const {json: row} of $input.all()) {\n  if (row.status !== 'ok' || !row.outreachReady) continue;\n  const best = row.verifiedEmails?.find(e => e.email && e.sameDomain && e.hasMx && !e.isDisposable && e.score >= 65);\n  if (best) out.push({json:{domain:row.domain,score:best.score,bestEmail:best.email,emailProvider:row.emailProvider,techStack:row.technologies || [],adPixels:row.adPixels || []}});\n}\nreturn out;"
+            },
+            "id": "aeaa8318-3611-474e-9806-b871b735931d",
+            "name": "Filter & Format CRM-Ready Leads",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                700,
+                360
+            ]
+        },
+        {
+            "id": "74abe44e-3a5c-44ce-8307-3a4ad47a66a7",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nOne matching, non-disposable company email. No outreach.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
         }
-      },
-      "id": "run-waterfall",
-      "name": "Run B2B Waterfall (Apify)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [440, 340]
+    ],
+    "connections": {
+        "When clicking 'Test workflow'": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Filter & Format CRM-Ready Leads",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
     },
-    {
-      "parameters": {
-        "jsCode": "return $input.all()\n  .filter(item => Number(item.json.leadQualityScore ?? item.json.score ?? 0) >= 50)\n  .map(item => ({\n    json: {\n      domain: item.json.domain,\n      score: item.json.leadQualityScore ?? item.json.score ?? null,\n      bestEmail: (item.json.verifiedEmails && item.json.verifiedEmails[0]) || (item.json.emails && item.json.emails[0]) || null,\n      emailProvider: item.json.emailProvider || null,\n      techStack: item.json.techStack || [],\n      adPixels: item.json.adPixels || [],\n      summary: item.json\n    }\n  }));"
-      },
-      "id": "format-crm-leads",
-      "name": "Filter & Format CRM-Ready Leads",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [700, 340]
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
     }
-  ],
-  "connections": {
-    "When clicking 'Test workflow'": {
-      "main": [
-        [
-          {
-            "node": "Run B2B Waterfall (Apify)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Run B2B Waterfall (Apify)": {
-      "main": [
-        [
-          {
-            "node": "Filter & Format CRM-Ready Leads",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1"
-  }
 }

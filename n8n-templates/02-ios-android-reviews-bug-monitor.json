@@ -1,73 +1,104 @@
 {
-  "name": "Daily iOS + Android Negative App Reviews & Bug Monitor (Apify)",
-  "nodes": [
-    {
-      "parameters": {
-        "content": "## Daily iOS + Android Negative App Reviews & Bug Monitor\n\nPulls 1–2 star reviews from **both Apple App Store and Google Play** in one unified schema using `engnio/appstore-googleplay-reviews` (`$0.0005/review`, 256 MB RAM), then filters `bug_crash` and `pricing_billing` complaints.\n\n### Quick Setup\n1. Replace `YOUR_APIFY_API_TOKEN` in **Fetch 1-2 Star Reviews**.\n2. Set your `iosApps` (App Store numeric IDs) and `androidApps` (package IDs).\n3. Connect the final node to Slack, Email, Jira, or Linear.",
-        "height": 230,
-        "width": 440
-      },
-      "id": "sticky-setup-02",
-      "name": "Setup Instructions",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [200, 20]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [{ "field": "hours", "hoursInterval": 24 }]
-        }
-      },
-      "id": "schedule-daily",
-      "name": "Run Daily",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [220, 300]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/engnio~appstore-googleplay-reviews/run-sync-get-dataset-items?memory=256",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_API_TOKEN"
-            }
-          ]
+    "name": "Daily iOS + Android Negative App Reviews & Bug Monitor (Apify)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "hoursInterval": 24
+                        }
+                    ]
+                }
+            },
+            "id": "schedule-daily",
+            "name": "Run Daily",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.2,
+            "position": [
+                220,
+                360
+            ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"iosApps\": [\"389801252\"],\n  \"androidApps\": [\"com.whatsapp\"],\n  \"country\": \"us\",\n  \"language\": \"en\",\n  \"maxReviewsPerApp\": 50,\n  \"minRating\": 1,\n  \"maxRating\": 2,\n  \"sort\": \"newest\"\n}",
-        "options": { "timeout": 120000 }
-      },
-      "id": "fetch-reviews",
-      "name": "Fetch 1-2 Star Reviews (iOS + Android)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [460, 300]
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.apify.com/v2/acts/engnio~appstore-googleplay-reviews/run-sync-get-dataset-items?memory=256&maxTotalChargeUsd=0.10",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"iosApps\": [\n    \"389801252\"\n  ],\n  \"androidApps\": [\n    \"com.whatsapp\"\n  ],\n  \"country\": \"us\",\n  \"language\": \"en\",\n  \"maxReviewsPerApp\": 5,\n  \"minRating\": 1,\n  \"maxRating\": 2,\n  \"sort\": \"newest\"\n}",
+                "options": {
+                    "timeout": 300000
+                },
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth"
+            },
+            "id": "fetch-reviews",
+            "name": "Fetch 1-2 Star Reviews (iOS + Android)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                460,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const cache = $getWorkflowStaticData('node');\nconst seen = new Set(cache.ids || []);\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r.reviewId || !(r.rating >= 1 && r.rating <= 2) || !r.topics?.some(t => ['bug_crash','pricing_billing'].includes(t))) continue;\n  const key = JSON.stringify([r.store,r.appId,r.country,r.reviewId]);\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{store:r.store,appId:r.appId,country:r.country,reviewId:r.reviewId,rating:r.rating,topics:r.topics}});\n}\ncache.ids = [...seen].slice(-5000);\nreturn out;"
+            },
+            "id": "filter-bugs",
+            "name": "Filter Bug & Billing Complaints",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                720,
+                360
+            ]
+        },
+        {
+            "id": "start-here",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### How it works\nCheck low ratings from two app stores. Keep bug or billing alerts once per review ID. The last 5,000 matching keys persist after successful active executions. Manual tests do not persist this state. Repeated downloads can still cost money.\n\n### Setup\nCreate a Header Auth credential in n8n. Set its name field to Authorization and its value to Bearer followed by a space and your Apify token. Select it on every HTTP Request node. Replace sample inputs with data you are allowed to process. Each request can start a separate paid run with a USD 0.10 limit. Inspect the Actor pricing before running. Test on a small sample and review the output before connecting another service or enabling a schedule.\n\n### Customization\nAdjust the example request body and review the final filter before use.",
+                "width": 535,
+                "height": 635,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Run Daily": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch 1-2 Star Reviews (iOS + Android)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch 1-2 Star Reviews (iOS + Android)": {
+            "main": [
+                [
+                    {
+                        "node": "Filter Bug & Billing Complaints",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
     },
-    {
-      "parameters": {
-        "jsCode": "return $input.all().filter(i => (i.json.topics || []).includes('bug_crash') || (i.json.topics || []).includes('pricing_billing'));"
-      },
-      "id": "filter-bugs",
-      "name": "Filter Bug & Billing Complaints",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [720, 300]
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
     }
-  ],
-  "connections": {
-    "Run Daily": {
-      "main": [[{ "node": "Fetch 1-2 Star Reviews (iOS + Android)", "type": "main", "index": 0 }]]
-    },
-    "Fetch 1-2 Star Reviews (iOS + Android)": {
-      "main": [[{ "node": "Filter Bug & Billing Complaints", "type": "main", "index": 0 }]]
-    }
-  },
-  "active": false,
-  "settings": { "executionOrder": "v1" }
 }

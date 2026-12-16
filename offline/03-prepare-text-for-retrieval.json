@@ -1,0 +1,86 @@
+{
+    "name": "Offline 03 | Prepare text for retrieval",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "4df1b66c-3da0-496b-b502-f98137f628c4",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"status\": \"ok\",\n    \"finalUrl\": \"https://docs.example.test/guide\",\n    \"title\": \"Guide\",\n    \"chunks\": [\n      {\n        \"index\": 0,\n        \"text\": \"Install the package.\"\n      },\n      {\n        \"index\": 1,\n        \"text\": \"  \"\n      },\n      {\n        \"index\": 2,\n        \"text\": \"Start the server.\"\n      }\n    ]\n  },\n  {\n    \"status\": \"ok\",\n    \"finalUrl\": \"https://docs.example.test/faq\",\n    \"title\": \"FAQ\",\n    \"chunks\": [\n      {\n        \"index\": 0,\n        \"text\": \"How to reset your settings.\"\n      }\n    ]\n  },\n  {\n    \"status\": \"fetch_error\",\n    \"chunks\": [\n      {\n        \"text\": \"discard\"\n      }\n    ]\n  }\n].map(json => ({json}));"
+            },
+            "id": "e6f37acc-b4a1-4682-a40b-b778473fc690",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                480,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  if (item.json.status !== 'ok') continue;\n  const chunks = item.json.chunks || [];\n  for (const ch of chunks) {\n    if (!ch.text?.trim()) continue;\n    out.push({\n      json: {\n        url: item.json.finalUrl,\n        title: item.json.title,\n        chunkIndex: ch.index,\n        text: ch.text\n      }\n    });\n  }\n}\nreturn out;"
+            },
+            "id": "221e9e45-6817-45cf-ad0a-dff78d97300f",
+            "name": "Flatten Chunks for Vector DB",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                740,
+                360
+            ]
+        },
+        {
+            "id": "573121e9-c0b6-4769-89fc-e99af00e2a61",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nThree chunks from two usable pages. No blank chunk or error page.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Manual Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Flatten Chunks for Vector DB",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

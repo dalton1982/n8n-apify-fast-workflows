@@ -1,0 +1,86 @@
+{
+    "name": "Offline 02 | App review triage",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "4c6a6aff-dcd5-42d8-a1dc-2902d1af7da3",
+            "name": "Start demo",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"store\": \"ios\",\n    \"appId\": \"app1\",\n    \"country\": \"br\",\n    \"reviewId\": \"R-7\",\n    \"rating\": 2,\n    \"topics\": [\n      \"bug_crash\"\n    ]\n  },\n  {\n    \"store\": \"ios\",\n    \"appId\": \"app1\",\n    \"country\": \"br\",\n    \"reviewId\": \"R-7\",\n    \"rating\": 2,\n    \"topics\": [\n      \"bug_crash\"\n    ]\n  },\n  {\n    \"store\": \"ios\",\n    \"appId\": \"app2\",\n    \"country\": \"br\",\n    \"reviewId\": \"R-7\",\n    \"rating\": 2,\n    \"topics\": [\n      \"bug_crash\"\n    ]\n  },\n  {\n    \"store\": \"ios\",\n    \"appId\": \"app1\",\n    \"country\": \"br\",\n    \"reviewId\": \"R-8\",\n    \"rating\": 5,\n    \"topics\": [\n      \"bug_crash\"\n    ]\n  },\n  {\n    \"store\": \"ios\",\n    \"appId\": \"app1\",\n    \"country\": \"br\",\n    \"reviewId\": \"R-9\",\n    \"rating\": 2,\n    \"topics\": [\n      \"praise\"\n    ]\n  }\n].map(json => ({json}));"
+            },
+            "id": "6238b972-4611-4e4c-9a4f-56b50ae87650",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                460,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const cache = $getWorkflowStaticData('node');\nconst seen = new Set(cache.ids || []);\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r.reviewId || !(r.rating >= 1 && r.rating <= 2) || !r.topics?.some(t => ['bug_crash','pricing_billing'].includes(t))) continue;\n  const key = JSON.stringify([r.store,r.appId,r.country,r.reviewId]);\n  if (seen.has(key)) continue;\n  seen.add(key);\n  out.push({json:{store:r.store,appId:r.appId,country:r.country,reviewId:r.reviewId,rating:r.rating,topics:r.topics}});\n}\ncache.ids = [...seen].slice(-5000);\nreturn out;"
+            },
+            "id": "1b28251c-8614-47a0-9a1c-a8f28c3c9c4b",
+            "name": "Filter Bug & Billing Complaints",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                720,
+                360
+            ]
+        },
+        {
+            "id": "aeb7e8cc-15e6-44a4-8e8b-b074759cf6e8",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nTwo items. The same review ID on two apps is distinct. Within one app a duplicate is dropped. Manual execution does not persist the cache.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Start demo": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Filter Bug & Billing Complaints",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

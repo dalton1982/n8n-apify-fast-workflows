@@ -1,0 +1,166 @@
+{
+    "name": "Offline 01 | Company email screening",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "48075223-e10e-4c2a-928e-e4d091cb3932",
+            "name": "When clicking Execute Workflow",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"status\": \"ok\",\n    \"domain\": \"example.test\",\n    \"emails\": [\n      \"partner@other.test\"\n    ],\n    \"businessEmails\": [\n      \"Team@example.test \",\n      \"team@example.test\"\n    ]\n  },\n  {\n    \"status\": \"fetch_error\",\n    \"businessEmails\": [\n      \"no@example.test\"\n    ]\n  }\n].map(json => ({json}));"
+            },
+            "id": "f75c0e85-98a8-4924-985c-3635fda7ec68",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                680,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const addresses = new Set();\nfor (const { json } of $input.all()) {\n  if (json.status !== 'ok') continue;\n  for (const email of Array.isArray(json.businessEmails) ? json.businessEmails : []) if (typeof email === 'string' && email.trim()) addresses.add(email.trim().toLowerCase());\n}\nreturn addresses.size ? [{ json: { emails: [...addresses].slice(0,100) } }] : [];"
+            },
+            "id": "0b286bb7-781d-4734-84f3-160f7a99a7ea",
+            "name": "Collect Discovered Emails",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                920,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return $input.all().flatMap(({json})=>json.emails.map(email=>({json:{email,status:'valid',deliverabilityScore:75}})));"
+            },
+            "id": "55b513b2-d85c-4bb7-92df-4b37a3174d69",
+            "name": "Simulate a scored address",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1160,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return $input.all().filter(({json}) => json.status === 'valid' && json.deliverabilityScore >= 75);"
+            },
+            "id": "9c07c4ae-82e4-4157-897d-4f35e2cabc2e",
+            "name": "Keep valid results scoring 75 or more",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1400,
+                360
+            ]
+        },
+        {
+            "id": "6833d35c-d720-4bd9-9cdd-315f4f5639c2",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nOne team address. The duplicate, third-party address and failed page are excluded.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        },
+        {
+            "id": "d388bce4-9993-4939-88ad-1f336894447a",
+            "name": "Step 180",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                180,
+                160
+            ],
+            "parameters": {
+                "content": "Gather public business addresses. Empty input stops here.",
+                "width": 380,
+                "height": 110,
+                "color": 7
+            }
+        },
+        {
+            "id": "8320724d-dc84-4abc-afe0-fe618baa96ec",
+            "name": "Step 1030",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                1030,
+                160
+            ],
+            "parameters": {
+                "content": "Check DNS signals and keep valid high-scoring results.",
+                "width": 380,
+                "height": 110,
+                "color": 7
+            }
+        }
+    ],
+    "connections": {
+        "When clicking Execute Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Collect Discovered Emails": {
+            "main": [
+                [
+                    {
+                        "node": "Simulate a scored address",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Collect Discovered Emails",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Simulate a scored address": {
+            "main": [
+                [
+                    {
+                        "node": "Keep valid results scoring 75 or more",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

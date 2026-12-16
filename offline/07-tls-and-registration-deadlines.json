@@ -1,0 +1,86 @@
+{
+    "name": "Offline 07 | TLS and registration deadlines",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "16bcd202-2a02-458d-a2db-bf7aa4535f74",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"domain\": \"demo0.test\",\n    \"availability\": \"registered\",\n    \"sslValid\": true,\n    \"sslDaysRemaining\": 14,\n    \"daysUntilExpiry\": 90\n  },\n  {\n    \"domain\": \"demo1.test\",\n    \"availability\": \"registered\",\n    \"sslValid\": true,\n    \"sslDaysRemaining\": 0,\n    \"daysUntilExpiry\": 7\n  },\n  {\n    \"domain\": \"demo2.test\",\n    \"availability\": \"registered\",\n    \"sslValid\": null,\n    \"sslDaysRemaining\": null,\n    \"daysUntilExpiry\": 45\n  },\n  {\n    \"domain\": \"demo3.test\",\n    \"availability\": \"registered\",\n    \"sslValid\": true,\n    \"sslDaysRemaining\": 65,\n    \"daysUntilExpiry\": 35\n  }\n].map(json => ({json}));"
+            },
+            "id": "3316e134-cf50-4616-94d9-d746209b09b4",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                480,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "function level(days) {\n  if (!Number.isFinite(days)) return 'unknown';\n  if (days < 0) return 'past_due';\n  if (days <= 7) return 'within_7_days';\n  if (days <= 14) return 'within_14_days';\n  if (days <= 30) return 'within_30_days';\n  return 'later';\n}\nreturn $input.all().map(({json:x}) => {\n  const tls = level(x.sslDaysRemaining);\n  const registration = level(x.daysUntilExpiry);\n  const needsReview = tls !== 'later' || registration !== 'later' || x.sslValid !== true;\n  return {json:{domain:x.domain ?? null, tls, registration, needsReview,\n    certificateValid:x.sslValid ?? null, certificateEnds:x.sslValidTo ?? null,\n    registrationEnds:x.expiresAt ?? null, checkedAt:x.checkedAt ?? null}};\n});"
+            },
+            "id": "4167fb3f-62ff-43dd-b782-090e18020169",
+            "name": "Compare deadlines separately",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                740,
+                360
+            ]
+        },
+        {
+            "id": "02bd6bed-ac20-4847-8c13-7c7b546b7dcd",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nFour domains. Check 14 days, zero days, an unknown certificate and two dates outside the warning window.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "Manual Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Compare deadlines separately",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}

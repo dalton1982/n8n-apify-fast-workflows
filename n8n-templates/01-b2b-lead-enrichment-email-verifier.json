@@ -1,142 +1,184 @@
 {
-  "name": "B2B Lead Enrichment + Bulk Email Verification (Apify)",
-  "nodes": [
-    {
-      "parameters": {
-        "content": "## B2B Lead Enrichment + Bulk Email Verification (No Browser)\n\nExtracts emails, WhatsApp, socials, 65+ tech/ad pixels, and MX/SPF/DMARC using `engnio/b2b-contact-tech-enricher`, then verifies every discovered email with `engnio/bulk-email-verifier-pro` on **256 MB RAM**.\n\n### Quick Setup\n1. Get a free Apify API token (`$5/mo` free credits) at `https://console.apify.com/settings/integrations`.\n2. Replace `YOUR_APIFY_API_TOKEN` in **Set Apify Token & Domains**.\n3. Edit the `urls` list in node **1. Enrich Domains** and click **Execute Workflow**.",
-        "height": 240,
-        "width": 440
-      },
-      "id": "sticky-setup-01",
-      "name": "Setup Instructions",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [200, 20]
-    },
-    {
-      "parameters": {},
-      "id": "trigger-manual",
-      "name": "When clicking Execute Workflow",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [220, 300]
-    },
-    {
-      "parameters": {
-        "values": {
-          "string": [
-            {
-              "name": "apifyToken",
-              "value": "YOUR_APIFY_API_TOKEN"
-            }
-          ]
+    "name": "B2B Lead Enrichment + Bulk Email Verification (Apify)",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "trigger-manual",
+            "name": "When clicking Execute Workflow",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                220,
+                360
+            ]
         },
-        "options": {}
-      },
-      "id": "set-config",
-      "name": "Set Apify Token & Domains",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 2,
-      "position": [440, 300]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/engnio~b2b-contact-tech-enricher/run-sync-get-dataset-items?memory=256",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $json.apifyToken }}"
-            }
-          ]
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.apify.com/v2/acts/engnio~b2b-contact-tech-enricher/run-sync-get-dataset-items?memory=256&maxTotalChargeUsd=0.10",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "{\n  \"urls\": [\n    \"apify.com\"\n  ],\n  \"maxPagesPerDomain\": 1,\n  \"checkDnsAndEmailProvider\": true,\n  \"maxConcurrency\": 1\n}",
+                "options": {
+                    "timeout": 300000
+                },
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth"
+            },
+            "id": "enrich-domains",
+            "name": "1. Enrich Domains (Contacts + Tech + MX)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                680,
+                360
+            ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"urls\": [\"apify.com\", \"stripe.com\", \"shopify.com\"],\n  \"maxPagesPerDomain\": 3,\n  \"checkDnsAndEmailProvider\": true,\n  \"maxConcurrency\": 10\n}",
-        "options": {
-          "timeout": 120000
-        }
-      },
-      "id": "enrich-domains",
-      "name": "1. Enrich Domains (Contacts + Tech + MX)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [680, 300]
-    },
-    {
-      "parameters": {
-        "jsCode": "const emails = [];\nfor (const item of $input.all()) {\n  const list = item.json.emails || [];\n  for (const e of list) emails.push(e);\n}\nreturn [{ json: { emails: [...new Set(emails)] } }];"
-      },
-      "id": "collect-emails",
-      "name": "Collect Discovered Emails",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [920, 300]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/engnio~bulk-email-verifier-pro/run-sync-get-dataset-items?memory=256",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $('Set Apify Token & Domains').item.json.apifyToken }}"
-            }
-          ]
+        {
+            "parameters": {
+                "jsCode": "const addresses = new Set();\nfor (const { json } of $input.all()) {\n  if (json.status !== 'ok') continue;\n  for (const email of Array.isArray(json.businessEmails) ? json.businessEmails : []) if (typeof email === 'string' && email.trim()) addresses.add(email.trim().toLowerCase());\n}\nreturn addresses.size ? [{ json: { emails: [...addresses].slice(0,100) } }] : [];"
+            },
+            "id": "collect-emails",
+            "name": "Collect Discovered Emails",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                920,
+                360
+            ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ emails: $json.emails, deduplicate: true, checkSmtp: false }) }}",
-        "options": {
-          "timeout": 120000
-        }
-      },
-      "id": "verify-emails",
-      "name": "2. Verify Emails (MX + SPF + Disposable)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1160, 300]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "number": [
-            {
-              "value1": "={{ $json.deliverabilityScore }}",
-              "operation": "largerEqual",
-              "value2": 75
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.apify.com/v2/acts/engnio~bulk-email-verifier-pro/run-sync-get-dataset-items?memory=256&maxTotalChargeUsd=0.10",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={{ JSON.stringify({ emails: $json.emails, deduplicate: true, checkSmtp: false }) }}",
+                "options": {
+                    "timeout": 300000
+                },
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth"
+            },
+            "id": "verify-emails",
+            "name": "2. Verify Emails (MX + SPF + Disposable)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1160,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return $input.all().filter(({json}) => json.status === 'valid' && json.deliverabilityScore >= 75);"
+            },
+            "id": "filter-valid",
+            "name": "Keep valid results scoring 75 or more",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1400,
+                360
+            ]
+        },
+        {
+            "id": "start-here",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### How it works\nCollect company-domain business emails from the sample websites, deduplicate them and check up to 100 addresses. Only valid results scoring at least 75 pass. DNS signals do not guarantee delivery.\n\n### Setup\nCreate a Header Auth credential in n8n. Set its name field to Authorization and its value to Bearer followed by a space and your Apify token. Select it on every HTTP Request node. Replace sample inputs with data you are allowed to process. Each request can start a separate paid run with a USD 0.10 limit. Inspect the Actor pricing before running. Test on a small sample and review the output before connecting another service or enabling a schedule.\n\n### Customization\nAdjust the example request body and review the final filter before use.",
+                "width": 535,
+                "height": 635,
+                "color": 1
             }
-          ]
+        },
+        {
+            "id": "section-180",
+            "name": "Step 180",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                180,
+                160
+            ],
+            "parameters": {
+                "content": "Gather public business addresses. Empty input stops here.",
+                "width": 380,
+                "height": 110,
+                "color": 7
+            }
+        },
+        {
+            "id": "section-1030",
+            "name": "Step 1030",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                1030,
+                160
+            ],
+            "parameters": {
+                "content": "Check DNS signals and keep valid high-scoring results.",
+                "width": 380,
+                "height": 110,
+                "color": 7
+            }
         }
-      },
-      "id": "filter-valid",
-      "name": "Keep High-Deliverability Leads",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [1400, 300]
+    ],
+    "connections": {
+        "When clicking Execute Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "1. Enrich Domains (Contacts + Tech + MX)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "1. Enrich Domains (Contacts + Tech + MX)": {
+            "main": [
+                [
+                    {
+                        "node": "Collect Discovered Emails",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Collect Discovered Emails": {
+            "main": [
+                [
+                    {
+                        "node": "2. Verify Emails (MX + SPF + Disposable)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "2. Verify Emails (MX + SPF + Disposable)": {
+            "main": [
+                [
+                    {
+                        "node": "Keep valid results scoring 75 or more",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
     }
-  ],
-  "connections": {
-    "When clicking Execute Workflow": {
-      "main": [[{ "node": "Set Apify Token & Domains", "type": "main", "index": 0 }]]
-    },
-    "Set Apify Token & Domains": {
-      "main": [[{ "node": "1. Enrich Domains (Contacts + Tech + MX)", "type": "main", "index": 0 }]]
-    },
-    "1. Enrich Domains (Contacts + Tech + MX)": {
-      "main": [[{ "node": "Collect Discovered Emails", "type": "main", "index": 0 }]]
-    },
-    "Collect Discovered Emails": {
-      "main": [[{ "node": "2. Verify Emails (MX + SPF + Disposable)", "type": "main", "index": 0 }]]
-    },
-    "2. Verify Emails (MX + SPF + Disposable)": {
-      "main": [[{ "node": "Keep High-Deliverability Leads", "type": "main", "index": 0 }]]
-    }
-  },
-  "active": false,
-  "settings": { "executionOrder": "v1" }
 }

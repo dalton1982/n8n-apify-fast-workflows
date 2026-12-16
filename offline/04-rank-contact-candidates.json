@@ -1,0 +1,86 @@
+{
+    "name": "Offline 04 | Rank contact candidates",
+    "nodes": [
+        {
+            "parameters": {},
+            "id": "60a6dce7-1cd9-41f6-9d35-593d82ecabd4",
+            "name": "When clicking 'Test workflow'",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                200,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "return [\n  {\n    \"domain\": \"example.test\",\n    \"emailProvider\": \"Demo\",\n    \"verifiedEmails\": [\n      {\n        \"email\": \"team@example.test\",\n        \"sameDomain\": true,\n        \"hasMx\": true,\n        \"isDisposable\": false,\n        \"score\": 85\n      }\n    ],\n    \"outreachReady\": true,\n    \"status\": \"ok\"\n  }\n].map(json => ({json}));"
+            },
+            "id": "16c6940f-355a-4643-a9f6-ba70f299b29b",
+            "name": "Sample records",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                440,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const out = [];\nfor (const {json: row} of $input.all()) {\n  if (row.status !== 'ok' || !row.outreachReady) continue;\n  const best = row.verifiedEmails?.find(e => e.email && e.sameDomain && e.hasMx && !e.isDisposable && e.score >= 65);\n  if (best) out.push({json:{domain:row.domain,score:best.score,bestEmail:best.email,emailProvider:row.emailProvider,techStack:row.technologies || [],adPixels:row.adPixels || []}});\n}\nreturn out;"
+            },
+            "id": "aeaa8318-3611-474e-9806-b871b735931d",
+            "name": "Filter & Format CRM-Ready Leads",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                700,
+                360
+            ]
+        },
+        {
+            "id": "74abe44e-3a5c-44ce-8307-3a4ad47a66a7",
+            "name": "Setup Instructions",
+            "type": "n8n-nodes-base.stickyNote",
+            "typeVersion": 1,
+            "position": [
+                -430,
+                0
+            ],
+            "parameters": {
+                "content": "### Offline example\nClick Execute Workflow and open the last node. Inputs and scores are fictional. No requests or credentials.\n\n### Expected result\nOne matching, non-disposable company email. No outreach.",
+                "width": 500,
+                "height": 310,
+                "color": 1
+            }
+        }
+    ],
+    "connections": {
+        "When clicking 'Test workflow'": {
+            "main": [
+                [
+                    {
+                        "node": "Sample records",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Sample records": {
+            "main": [
+                [
+                    {
+                        "node": "Filter & Format CRM-Ready Leads",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    }
+}
